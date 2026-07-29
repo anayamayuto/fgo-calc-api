@@ -40,4 +40,22 @@ class GachaService
 
         return $count;
     }
+
+    public function drawTen(int $alreadyPulled): array
+    {
+        $results = [];
+
+        for ($i = 1; $i <= 10; $i++) {
+            // 今が何連目か (すでに引いた回数 + i)
+            $pullNumber = $alreadyPulled + $i;
+
+            // 0以上1未満の乱数を作る
+            $roll = mt_rand() / mt_getrandmax();
+
+            // 天井つき抽選(drawWithCeilingを再利用)
+            $results[] = $this->drawWithCeiling($roll, $pullNumber);
+        }
+
+        return $results;
+    }
 }

@@ -66,4 +66,18 @@ class GachaTest extends TestCase
         // pickupは2回のはず
         $this->assertSame(2, $result);
     }
+
+    public function test_10連の結果を返し天井回で確定ピックアップ(): void
+    {
+        $service = new GachaService();
+
+        // 320連引いた状態から10連 → 321〜330連目
+        $results = $service->drawTen(320);
+
+        // 10個ぶん返る
+        $this->assertCount(10, $results);
+
+        // 10個目(330連目)は天井で必ずpickup
+        $this->assertSame('pickup', $results[9]);
+    }
 }

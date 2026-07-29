@@ -20,7 +20,7 @@ class GachaService
     public function drawWithCeiling(float $roll, int $pullNumber): string
     {
         // 天井: 330連目以降なら、乱数に関係なく確定ピックアップ
-        if ($pullNumber >= 330) {
+        if ($pullNumber % 330 === 0) {
             return 'pickup';
         }
 

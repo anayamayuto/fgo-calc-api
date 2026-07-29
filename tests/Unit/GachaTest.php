@@ -80,4 +80,14 @@ class GachaTest extends TestCase
         // 10個目(330連目)は天井で必ずpickup
         $this->assertSame('pickup', $results[9]);
     }
+
+    public function test_天井を超えた331連目は通常抽選に戻る(): void
+    {
+        $service = new GachaService();
+
+        // 乱数0.5は本来other。331連目は天井直後なので通常抽選に戻るべき
+        $result = $service->drawWithCeiling(0.5, 331);
+
+        $this->assertSame('other', $result);
+    }
 }

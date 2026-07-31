@@ -7,14 +7,24 @@ class GachaService
     public function pullResult(float $roll): string
     {
         if ($roll < 0.008) {
-            return 'pickup';
+            return 'pickup';    // ★5鯖 PU 0.8%
         }
-
         if ($roll < 0.01) {
-            return 'star5';
+            return 'servant5';  // ★5鯖 0.2%
         }
-
-        return 'other';
+        if ($roll < 0.05) {
+            return 'ce5';       // ★5礼装 4%
+        }
+        if ($roll < 0.08) {
+            return 'servant4';  // ★4鯖 3%
+        }
+        if ($roll < 0.20) {
+            return 'ce4';       // ★4礼装 12%
+        }
+        if ($roll < 0.60) {
+            return 'servant3';  // ★3鯖 40%
+        }
+        return 'ce3';           // ★3礼装 40%
     }
 
     public function drawWithCeiling(float $roll, int $pullNumber): string

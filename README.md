@@ -5,6 +5,8 @@ Laravel で REST API を作り、React の画面から使えるようにしま�
 
 - 画面（フロントエンド）のリポジトリ：https://github.com/anayamayuto/fgo-frontend
 
+![周回効率ランキング](https://raw.githubusercontent.com/anayamayuto/fgo-frontend/main/docs/ranking.png)
+
 ## できること
 
 | 機能 | 内容 |

@@ -1,58 +1,110 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# FGO サポートツール（API）
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+スマホゲーム「Fate/Grand Order」の素材集めとガチャを助ける Web アプリの **バックエンド API** です。
+Laravel で REST API を作り、React の画面から使えるようにしました。
 
-## About Laravel
+- 画面（フロントエンド）のリポジトリ：https://github.com/anayamayuto/fgo-frontend
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## できること
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+| 機能 | 内容 |
+|---|---|
+| 周回効率ランキング | 素材を選ぶと、その素材を **1個集めるのに必要な AP（スタミナ）が少ない順** にクエストを並べます |
+| ガチャシミュレーター | 10連ガチャを引けます。**330連ごとにピックアップが確定する天井** つきです |
+| CSV 取り込み | クエスト・素材・ドロップ率の CSV を、コマンド1つで DB に取り込めます |
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## 使用技術
 
-## Learning Laravel
+- PHP 8 / Laravel 13
+- Docker（Laravel Sail）
+- PHPUnit（単体テスト・機能テスト）
+- GitHub Actions（CI）
+- フロントエンド：React 19 / Vite（[fgo-frontend](https://github.com/anayamayuto/fgo-frontend)）
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## 工夫したこと
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+### 1. 計算ロジックを Service クラスに分け、テストしやすくした
+効率の計算やガチャの抽選は、コントローラから切り離して `app/Services` にまとめました。
+ガチャの抽選は乱数を **引数で受け取る** 形にしているので、テストで決まった値を渡して結果を確かめられます。
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+```php
+// 0.008 未満ならピックアップ、330連目なら乱数に関係なく確定、などを
+// 決まった値でテストできる
+$service->pullResult(0.0079);          // => 'pickup'
+$service->drawWithCeiling(0.99, 330);  // => 'pickup'（天井）
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+### 2. データが増えても扱いやすいテーブル設計
+以前のチーム開発で、時間が足りずデータを JSON ファイルで持たせてしまった反省から、
+クエスト・素材・ドロップ率を別々のテーブルに分け、外部キーでつなぎました。
 
-## Contributing
+```
+quests (クエスト名, AP)
+   └─< quest_drops (quest_id, item_id, ドロップ率) >─┐
+items (素材名) ──────────────────────────────────────┘
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+1つのクエストで複数の素材が落ち、1つの素材も複数のクエストで落ちる「多対多」の関係を、
+中間テーブル `quest_drops` で表しています。
 
-## Code of Conduct
+### 3. 自動テストと CI
+- 単体テスト・機能テストを合わせて 22 件作成しました（Laravel の初期サンプルを除く）
+- GitHub Actions で、`main` にプッシュするたびにテストが自動で動きます
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+### 4. その他
+- 「一番効率の良いクエスト」の結果はキャッシュして、毎回 DB を見に行かないようにしています
+- 大量回数のガチャシミュレーションを裏で処理するための Job（`GachaSimulationJob`）を用意しています（API からの呼び出しは今後追加予定）
 
-## Security Vulnerabilities
+## API 一覧
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+| メソッド | パス | 内容 |
+|---|---|---|
+| GET | `/api/materials` | 素材の一覧 |
+| GET | `/api/materials/{item}/quests` | その素材の周回効率ランキング（AP が少ない順） |
+| GET | `/api/quests/best` | 登録されているクエストの中で一番効率の良いもの |
+| POST | `/api/gacha/draw` | 10連ガチャ（`pulled` に今までの回数を渡すと天井を計算） |
 
-## License
+レスポンスの例（`GET /api/materials/1/quests`）：
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```json
+{
+  "ranking": [
+    { "name": "オルレアン・ティーニュの村", "ap_per_drop": 13.33 },
+    { "name": "冬木・現界の森", "ap_per_drop": 16.67 }
+  ]
+}
+```
+
+## 動かし方
+
+Docker が必要です。
+
+```bash
+git clone https://github.com/anayamayuto/fgo-calc-api.git
+cd fgo-calc-api
+cp .env.example .env
+composer install
+./vendor/bin/sail up -d
+./vendor/bin/sail artisan key:generate
+./vendor/bin/sail artisan migrate --seed   # サンプルデータも入ります
+```
+
+CSV からデータを取り込む場合：
+
+```bash
+./vendor/bin/sail artisan import:quest-drops data/sample_drops.csv
+```
+
+## テスト
+
+```bash
+./vendor/bin/sail artisan test
+```
+
+## 今後やりたいこと
+
+- ガチャシミュレーション（Job）を API から呼べるようにする
+- クラウドにデプロイして、誰でも使えるようにする
+- ドロップ率のデータを増やす
+
+※ ドロップ率などのデータはサンプルです。
